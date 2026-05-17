@@ -1,4 +1,4 @@
-#include <windows.h>
+﻿#include <windows.h>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -15,13 +15,13 @@ void ChildProcessLogic(int id, HANDLE hStartEvent, HANDLE hSemaphore, HANDLE hOu
 
     if (waitResult == WAIT_OBJECT_0) {
         WaitForSingleObject(hOutputMutex, INFINITE);
-        cout << " [Процес " << id << "] Працює в межах ліміту семафора..." << endl;
+        cout << " [Process ‘ << id << ’] Operating within the semaphore limit..." << endl;
         ReleaseMutex(hOutputMutex);
 
         Sleep(1000 + (id * 200));
 
         WaitForSingleObject(hOutputMutex, INFINITE);
-        cout << " [Процес " << id << "] Завершує роботу." << endl;
+        cout << " [Process " << id << "] is shutting down." << endl;
         ReleaseMutex(hOutputMutex);
 
         ReleaseSemaphore(hSemaphore, 1, NULL);
@@ -46,11 +46,11 @@ int main(int argc, char* argv[]) {
 
     HANDLE hSingleInstanceMutex = CreateMutexA(NULL, TRUE, "Local\\MyUniqueLabMutexName");
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
-        cerr << "Помилка: Програма вже запущена!" << endl;
+        cerr << "Error: The programm is already running!" << endl;
         return 1;
     }
 
-    cout << " Головний процес запущено. ID: " << GetCurrentProcessId() << endl;
+    cout << " The main process has been started. ID: " << GetCurrentProcessId() << endl;
 
     SECURITY_ATTRIBUTES sa;
     sa.nLength = sizeof(SECURITY_ATTRIBUTES);
@@ -70,7 +70,7 @@ int main(int argc, char* argv[]) {
     char szFileName[MAX_PATH];
     GetModuleFileNameA(NULL, szFileName, MAX_PATH);
 
-    cout << " Запуск " << NUM_CHILDREN << " дочірніх процесів..." << endl;
+    cout << " Launching " << NUM_CHILDREN << " child processes..." << endl;
 
     for (int i = 0; i < NUM_CHILDREN; ++i) {
         PROCESS_INFORMATION pi;
@@ -99,7 +99,7 @@ int main(int argc, char* argv[]) {
             childInfoList.push_back(pi);
         }
         else {
-            cerr << " Не вдалося створити процес " << i << ". Помилка: " << GetLastError() << endl;
+            cerr << " Failed to create the process " << i << ". Error: " << GetLastError() << endl;
         }
     }
 
@@ -111,25 +111,25 @@ int main(int argc, char* argv[]) {
     liDueTime.QuadPart = -50000000LL;
     
     WaitForSingleObject(hOutputMutex, INFINITE);
-    cout << " Головний: Таймер встановлено на 5 секунд..." << endl;
+    cout << " Main: Timer set to 5 seconds..." << endl;
     ReleaseMutex(hOutputMutex);
 
     SetWaitableTimer(hTimer, &liDueTime, 0, NULL, NULL, 0);
 
     WaitForSingleObject(hTimer, INFINITE);
-    cout << " Головний: 5 секунд минуло. Перевірка статусу процесів..." << endl;
+    cout << " Main: 5 seconds have elapsed. Checking process status..." << endl;
 
     for (int i = 0; i < childHandles.size(); ++i) {
         DWORD res = WaitForSingleObject(childHandles[i], 0);
         if (res == WAIT_OBJECT_0) {
-            cout << " -> Процес " << i << " ЗАВЕРШИВ РОБОТУ." << endl;
+            cout << " -> Process " << i << " COMPLETED." << endl;
         }
         else if (res == WAIT_TIMEOUT) {
-            cout << " -> Процес " << i << " ЩЕ ПРАЦЮЄ." << endl;
+            cout << " -> Process " << i << " STILL WORKING." << endl;
         }
     }
 
-    cout << " Головний: Очікування завершення решти процесів..." << endl;
+    cout << " Main: Waiting for the remaining processes to complete..." << endl;
     WaitForMultipleObjects(childHandles.size(), childHandles.data(), TRUE, INFINITE);
 
     for (auto& pi : childInfoList) {
@@ -143,6 +143,6 @@ int main(int argc, char* argv[]) {
     CloseHandle(hSingleInstanceMutex);
     DeleteCriticalSection(&g_csConsole);
 
-    cout << " Все виконано." << endl;
+    cout << " All done." << endl;
     return 0;
 }
